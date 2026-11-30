@@ -1243,37 +1243,51 @@ views:
                 ha-card { border-radius: 22px; border: none; background:
                 linear-gradient(135deg, rgba(33,150,243,.30),
                 rgba(33,150,243,.06)); }
-          - type: custom:mushroom-template-card
-            primary: Haus ohne Wallbox {{ now().year }}
-            secondary: >-
-              {% set s = 'sensor.plenticoreseelen_home_consumption_year' %}{%
-              set h = states(s) | float(0) %}{% set h = (h / 1000) if
-              state_attr(s, 'unit_of_measurement') == 'Wh' else h %}{% set w =
-              state_attr('sensor.ladung_statistik_perioden','jahr_aktuell') |
-              float(0) %}{% set n = states('sensor.netzbezug_kwh_jahr') |
-              float(0) %}{% set p = states('sensor.preis_netzbezug_fix') |
-              float(0) %}Verbrauch gesamt {{
-              h | round(0) | int }} − Wallbox {{ w | round(0) | int }} = {{ (h -
-              w) | round(0) | int }} kWh
-
-              Netzbezug gesamt {{ n | round(0) | int }} − Wallbox {{ w |
-              round(0) | int }} = {{ (n - w) | round(0) | int }} kWh · {{ ((n -
-              w) * p) | round(2) | string | replace('.', ',') }} €
-            multiline_secondary: true
-            icon: mdi:home-minus
-            icon_color: indigo
-            layout: horizontal
-            fill_container: true
-            tap_action:
-              action: none
+          - type: grid
+            columns: 2
+            square: false
             grid_options:
               columns: full
-            card_mod:
-              style: >-
-                ha-card { border-radius: 22px; border: none; background:
-                linear-gradient(135deg, rgba(63,81,181,.30),
-                rgba(63,81,181,.06)); } .secondary { white-space: pre-line
-                !important; }
+            cards:
+              - type: custom:mushroom-template-card
+                primary: Haus ohne Auto {{ now().year }}
+                secondary: >-
+                  {% set s = 'sensor.plenticoreseelen_home_consumption_year'
+                  %}{% set h = states(s) | float(0) %}{% set h = (h / 1000) if
+                  state_attr(s, 'unit_of_measurement') == 'Wh' else h %}{% set w
+                  = state_attr('sensor.ladung_statistik_perioden','jahr_aktuell')
+                  | float(0) %}{{ (h - w) | round(0) | int }} kWh Verbrauch
+                icon: mdi:home-lightning-bolt
+                icon_color: indigo
+                layout: vertical
+                fill_container: true
+                tap_action:
+                  action: none
+                card_mod:
+                  style: >-
+                    ha-card { border-radius: 22px; border: none; min-height:
+                    110px; background: linear-gradient(135deg,
+                    rgba(63,81,181,.34), rgba(63,81,181,.08)); }
+              - type: custom:mushroom-template-card
+                primary: Netz ohne Auto {{ now().year }}
+                secondary: >-
+                  {% set n = states('sensor.netzbezug_kwh_jahr') | float(0) %}{%
+                  set w =
+                  state_attr('sensor.ladung_statistik_perioden','jahr_aktuell')
+                  | float(0) %}{% set p = states('sensor.preis_netzbezug_fix') |
+                  float(0) %}{{ (n - w) | round(0) | int }} kWh · {{ ((n - w) *
+                  p) | round(2) | string | replace('.', ',') }} €
+                icon: mdi:transmission-tower-export
+                icon_color: deep-orange
+                layout: vertical
+                fill_container: true
+                tap_action:
+                  action: none
+                card_mod:
+                  style: >-
+                    ha-card { border-radius: 22px; border: none; min-height:
+                    110px; background: linear-gradient(135deg,
+                    rgba(255,112,67,.30), rgba(255,112,67,.08)); }
           - type: custom:mushroom-template-card
             primary: Klima Garage {{ now().year }}
             secondary: >-
