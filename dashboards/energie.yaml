@@ -57,8 +57,8 @@ views:
                   {% set pv = states('sensor.pv_erzeugung') | float(0) %}{% set
                   s = 'sensor.plenticoreseelen_energy_yield_day' %}{% set e =
                   states(s) | float(0) %}{% set e = (e / 1000) if state_attr(s,
-                  'unit_of_measurement') == 'Wh' else e %}jetzt {{ (pv / 1000)
-                  | round(1) | string | replace('.', ',') }} kW
+                  'unit_of_measurement') == 'Wh' else e %}jetzt {{ (pv / 1000) |
+                  round(1) | string | replace('.', ',') }} kW
 
                   heute {{ e | round(1) | string | replace('.', ',') }} kWh
                 multiline_secondary: true
@@ -118,9 +118,9 @@ views:
                   states(f) | float(0) %}{% set ef = (ef / 1000) if
                   state_attr(f, 'unit_of_measurement') == 'Wh' else ef %}jetzt
                   {{ ('Bezug ' ~ ((g / 1000) | round(1) | string | replace('.',
-                  ',')) ~ ' kW') if g > 50 else (('Einspeisung ' ~ ((-g / 1000) |
-                  round(1) | string | replace('.', ',')) ~ ' kW') if g < -50 else
-                  'ausgeglichen') }}
+                  ',')) ~ ' kW') if g > 50 else (('Einspeisung ' ~ ((-g / 1000)
+                  | round(1) | string | replace('.', ',')) ~ ' kW') if g < -50
+                  else 'ausgeglichen') }}
 
                   heute Bezug {{ eb | round(1) | string | replace('.', ',') }} ·
                   Einsp. {{ ef | round(1) | string | replace('.', ',') }} kWh
@@ -158,9 +158,9 @@ views:
                   states(d) | float(0) %}{% set ed = (ed / 1000) if
                   state_attr(d, 'unit_of_measurement') == 'Wh' else ed %}jetzt
                   {{ soc | round(0) | int }} % · {{ ('lädt ' ~ ((-p / 1000) |
-                  round(1) | string | replace('.', ',')) ~ ' kW') if p < -50 else
-                  (('entlädt ' ~ ((p / 1000) | round(1) | string | replace('.',
-                  ',')) ~ ' kW') if p > 50 else 'bereit') }}
+                  round(1) | string | replace('.', ',')) ~ ' kW') if p < -50
+                  else (('entlädt ' ~ ((p / 1000) | round(1) | string |
+                  replace('.', ',')) ~ ' kW') if p > 50 else 'bereit') }}
 
                   heute rein {{ ns.c | round(1) | string | replace('.', ',') }}
                   · raus {{ ed | round(1) | string | replace('.', ',') }} kWh
@@ -212,7 +212,7 @@ views:
               action: more-info
               entity: sensor.sonnenstrom_uberschuss
             card_mod:
-              style: >
+              style: |
                 ha-card { border-radius: 22px; border: none;
                   {% set c = {'gruen': '76,175,80', 'gelb': '255,193,7', 'rot': '244,67,54'}.get(states('sensor.sonnenstrom_ampel'), '120,144,156') %}
                   background: linear-gradient(135deg, rgba({{ c }},.30), rgba({{ c }},.08)); }
@@ -404,9 +404,8 @@ views:
               columns: full
             primary: Strompreis
             secondary: >-
-              {% set fix =
-              is_state('input_boolean.tibber_tarif_aktiv','off') %}{% set p
-              = (states('sensor.preis_netzbezug_fix') if fix else
+              {% set fix = is_state('input_boolean.tibber_tarif_aktiv','off')
+              %}{% set p = (states('sensor.preis_netzbezug_fix') if fix else
               states('sensor.strompreis_tibber_berechnet')) | float(0) %}{{
               (p*100) | round(1) | string | replace('.', ',') }} ct/kWh · {{
               'Fixtarif' if fix else ('günstig' if
@@ -414,17 +413,15 @@ views:
               'normal') }}
             icon: mdi:currency-eur
             icon_color: >-
-              {{ 'blue' if
-              is_state('input_boolean.tibber_tarif_aktiv','off') else
-              ('green' if
-              is_state('binary_sensor.tibber_laden_freigabe','on') else
-              'blue') }}
+              {{ 'blue' if is_state('input_boolean.tibber_tarif_aktiv','off')
+              else ('green' if
+              is_state('binary_sensor.tibber_laden_freigabe','on') else 'blue')
+              }}
             layout: vertical
             fill_container: true
             card_mod:
-              style: >
-                ha-card { border-radius: 22px; border: none; min-height:
-                110px;
+              style: |
+                ha-card { border-radius: 22px; border: none; min-height: 110px;
                   {% set rgb = '76,175,80' if (not is_state('input_boolean.tibber_tarif_aktiv','off') and is_state('binary_sensor.tibber_laden_freigabe','on')) else '33,150,243' %}
                   background: linear-gradient(135deg, rgba({{ rgb }},.36), rgba({{ rgb }},.08)); }
             tap_action:
@@ -1246,6 +1243,44 @@ views:
                 ha-card { border-radius: 22px; border: none; background:
                 linear-gradient(135deg, rgba(33,150,243,.30),
                 rgba(33,150,243,.06)); }
+          - type: custom:mushroom-template-card
+            primary: Haus ohne Wallbox {{ now().year }}
+            secondary: >-
+              {% set s = 'sensor.plenticoreseelen_home_consumption_year' %}{%
+              set h = states(s) | float(0) %}{% set h = (h / 1000) if
+              state_attr(s, 'unit_of_measurement') == 'Wh' else h %}{% set w =
+              state_attr('sensor.ladung_statistik_perioden','jahr_aktuell') |
+              float(0) %}{% set n = states('sensor.netzbezug_kwh_jahr') |
+              float(0) %}{% set p = states('sensor.preis_netzbezug_fix') |
+              float(0) %}{% set m =
+              state_attr('sensor.ladung_statistik_perioden','monate') or {}
+              %}{% set ks = m.keys() | select('match', now().year | string) |
+              select('in', m | dictsort | selectattr(1, 'gt', 0) | map(attribute=0)
+              | list) | sort | list %}{% set mn = ['Jan','Feb','Mär','Apr','Mai',
+              'Jun','Jul','Aug','Sep','Okt','Nov','Dez'] %}Verbrauch gesamt {{
+              h | round(0) | int }} − Wallbox {{ w | round(0) | int }} = {{ (h -
+              w) | round(0) | int }} kWh
+
+              Netzbezug gesamt {{ n | round(0) | int }} − Wallbox {{ w |
+              round(0) | int }} = {{ (n - w) | round(0) | int }} kWh · {{ ((n -
+              w) * p) | round(2) | string | replace('.', ',') }} €{% if ks %}
+
+              Wallbox erfasst ab {{ mn[ks[0][5:7] | int - 1] }}{% endif %}
+            multiline_secondary: true
+            icon: mdi:home-minus
+            icon_color: indigo
+            layout: horizontal
+            fill_container: true
+            tap_action:
+              action: none
+            grid_options:
+              columns: full
+            card_mod:
+              style: >-
+                ha-card { border-radius: 22px; border: none; background:
+                linear-gradient(135deg, rgba(63,81,181,.30),
+                rgba(63,81,181,.06)); } .secondary { white-space: pre-line
+                !important; }
           - type: custom:mushroom-template-card
             primary: Klima Garage {{ now().year }}
             secondary: >-
