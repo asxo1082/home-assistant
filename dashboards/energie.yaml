@@ -1252,9 +1252,8 @@ views:
               - type: custom:mushroom-template-card
                 primary: Haus mit Auto {{ now().year }}
                 secondary: >-
-                  {% set s = 'sensor.plenticoreseelen_home_consumption_year'
-                  %}{% set h = states(s) | float(0) %}{% set h = (h / 1000) if
-                  state_attr(s, 'unit_of_measurement') == 'Wh' else h %}{{ h | round(0) | int }} kWh Verbrauch
+                  {% set h = states('sensor.netzbezug_kwh_jahr') | float(0) %}{% set
+                  p = states('sensor.preis_netzbezug_fix') | float(0) %}{{ h | round(0) | int }} kWh · {{ (h * p) | round(0) | int }} €
                 icon: mdi:home-lightning-bolt
                 icon_color: blue
                 layout: vertical
@@ -1269,10 +1268,9 @@ views:
               - type: custom:mushroom-template-card
                 primary: Haus ohne Auto {{ now().year }}
                 secondary: >-
-                  {% set s = 'sensor.plenticoreseelen_home_consumption_year'
-                  %}{% set h = states(s) | float(0) %}{% set h = (h / 1000) if
-                  state_attr(s, 'unit_of_measurement') == 'Wh' else h %}{% set w = state_attr('sensor.ladung_statistik_perioden','jahr_aktuell')
-                  | float(0) %}{{ (h - w) | round(0) | int }} kWh Verbrauch
+                  {% set h = states('sensor.netzbezug_kwh_jahr') | float(0) %}{% set
+                  p = states('sensor.preis_netzbezug_fix') | float(0) %}{% set w = state_attr('sensor.ladung_statistik_perioden','jahr_aktuell')
+                  | float(0) %}{{ (h - w) | round(0) | int }} kWh · {{ ((h - w) * p) | round(0) | int }} €
                 icon: mdi:home-outline
                 icon_color: indigo
                 layout: vertical
