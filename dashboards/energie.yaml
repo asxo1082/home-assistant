@@ -1252,20 +1252,13 @@ views:
               state_attr('sensor.ladung_statistik_perioden','jahr_aktuell') |
               float(0) %}{% set n = states('sensor.netzbezug_kwh_jahr') |
               float(0) %}{% set p = states('sensor.preis_netzbezug_fix') |
-              float(0) %}{% set m =
-              state_attr('sensor.ladung_statistik_perioden','monate') or {}
-              %}{% set ks = m.keys() | select('match', now().year | string) |
-              select('in', m | dictsort | selectattr(1, 'gt', 0) | map(attribute=0)
-              | list) | sort | list %}{% set mn = ['Jan','Feb','Mär','Apr','Mai',
-              'Jun','Jul','Aug','Sep','Okt','Nov','Dez'] %}Verbrauch gesamt {{
+              float(0) %}Verbrauch gesamt {{
               h | round(0) | int }} − Wallbox {{ w | round(0) | int }} = {{ (h -
               w) | round(0) | int }} kWh
 
               Netzbezug gesamt {{ n | round(0) | int }} − Wallbox {{ w |
               round(0) | int }} = {{ (n - w) | round(0) | int }} kWh · {{ ((n -
-              w) * p) | round(2) | string | replace('.', ',') }} €{% if ks %}
-
-              Wallbox erfasst ab {{ mn[ks[0][5:7] | int - 1] }}{% endif %}
+              w) * p) | round(2) | string | replace('.', ',') }} €
             multiline_secondary: true
             icon: mdi:home-minus
             icon_color: indigo
