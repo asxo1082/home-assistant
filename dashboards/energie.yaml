@@ -1227,8 +1227,9 @@ views:
               float(0) %}{% set p =
               states('input_number.tarif_fix_arbeitspreis_ct') | float(0) / 100
               %}{{ k | round(1) | string | replace('.', ',') }} kWh · {{ (k * p)
-              | round(2) | string | replace('.', ',') }} € (im Netzbezug
-              enthalten)
+              | round(2) | string | replace('.', ',') }} €{% if now().year >=
+              2027 %} · davon Netz {{ states('sensor.auto_netz_kwh_jahr') |
+              float(0) | round(0) | int }} kWh{% endif %}
             icon: mdi:ev-station
             icon_color: blue
             layout: horizontal
@@ -1269,8 +1270,10 @@ views:
                 primary: Haus ohne Auto {{ now().year }}
                 secondary: >-
                   {% set h = states('sensor.netzbezug_kwh_jahr') | float(0) %}{% set
-                  p = states('sensor.preis_netzbezug_fix') | float(0) %}{% set w = state_attr('sensor.ladung_statistik_perioden','jahr_aktuell')
-                  | float(0) %}{{ (h - w) | round(0) | int }} kWh · {{ ((h - w) * p) | round(0) | int }} €
+                  p = states('sensor.preis_netzbezug_fix') | float(0) %}{% set w = (states('sensor.auto_netz_kwh_jahr') | float(0)) if
+                  now().year >= 2027 else
+                  (state_attr('sensor.ladung_statistik_perioden','jahr_aktuell')
+                  | float(0)) %}{{ (h - w) | round(0) | int }} kWh · {{ ((h - w) * p) | round(0) | int }} €
                 icon: mdi:home-outline
                 icon_color: indigo
                 layout: vertical

@@ -627,6 +627,21 @@ template:
         state: >
           {{ (strptime(states('sensor.vertrag_kundigen_bis'), '%Y-%m-%d').date() - now().date()).days }}
 
+      # Auto aus dem Netz (30.11.2026): in jedem Moment der kleinere Wert aus Wallbox-Ladeleistung und Netzbezug.
+      # Genau, solange „Batterie nicht ins Auto entladen“ eingeschaltet ist (Messfehler ca. 1–2 %).
+      - name: "Auto Netzbezug Leistung"
+        unique_id: auto_netzbezug_leistung
+        unit_of_measurement: "W"
+        device_class: power
+        state_class: measurement
+        availability: >
+          {{ states('sensor.keba_p30_charging_power') | is_number
+             and states('sensor.plenticoreseelen_grid_power') | is_number }}
+        state: >
+          {% set wb = states('sensor.keba_p30_charging_power') | float(0) * 1000 %}
+          {% set netz = [states('sensor.plenticoreseelen_grid_power') | float(0), 0] | max %}
+          {{ [wb, netz] | min | round(0) }}
+
   - binary_sensor:
       - name: "PV Laden Freigabe"
         unique_id: pv_laden_freigabe
@@ -1230,6 +1245,16 @@ sensor:
     max_sub_interval:
       minutes: 5
   - platform: integration
+    source: sensor.auto_netzbezug_leistung
+    name: "Auto Netzbezug gesamt"
+    unique_id: auto_netzbezug_gesamt
+    unit_prefix: k
+    unit_time: h
+    round: 3
+    method: left
+    max_sub_interval:
+      minutes: 1
+  - platform: integration
     source: sensor.einspeisung_leistung_kw
     name: "Einspeisung gesamt kWh"
     unique_id: einspeisung_gesamt_kwh
@@ -1286,5 +1311,11 @@ utility_meter:
   einspeisung_kwh_monat:
     source: sensor.einspeisung_gesamt_kwh
     cycle: monthly
+  auto_netz_kwh_monat:
+    source: sensor.auto_netzbezug_gesamt
+    cycle: monthly
+  auto_netz_kwh_jahr:
+    source: sensor.auto_netzbezug_gesamt
+    cycle: yearly
   # netzbezug_kwh_jahr / einspeisung_jahr_kwh: entfernt am 09.11.2026 (Sprung nach Stromausfall).
   # Ersetzt durch Template-Sensoren "Netzbezug kWh Jahr" / "Einspeisung Jahr kWh" aus den Kostal-Jahreswerten.
