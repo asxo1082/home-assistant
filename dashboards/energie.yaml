@@ -1256,7 +1256,7 @@ views:
                   %}{% set h = states(s) | float(0) %}{% set h = (h / 1000) if
                   state_attr(s, 'unit_of_measurement') == 'Wh' else h %}{% set w
                   = state_attr('sensor.ladung_statistik_perioden','jahr_aktuell')
-                  | float(0) %}{{ (h - w) | round(0) | int }} kWh Verbrauch
+                  | float(0) %}Verbrauch {{ (h - w) | round(0) | int }} kWh
                 icon: mdi:home-lightning-bolt
                 icon_color: indigo
                 layout: vertical
@@ -1269,14 +1269,14 @@ views:
                     110px; background: linear-gradient(135deg,
                     rgba(63,81,181,.34), rgba(63,81,181,.08)); }
               - type: custom:mushroom-template-card
-                primary: Netz ohne Auto {{ now().year }}
+                primary: Haus ohne Auto {{ now().year }}
                 secondary: >-
                   {% set n = states('sensor.netzbezug_kwh_jahr') | float(0) %}{%
                   set w =
                   state_attr('sensor.ladung_statistik_perioden','jahr_aktuell')
                   | float(0) %}{% set p = states('sensor.preis_netzbezug_fix') |
-                  float(0) %}{{ (n - w) | round(0) | int }} kWh · {{ ((n - w) *
-                  p) | round(2) | string | replace('.', ',') }} €
+                  float(0) %}Netz {{ (n - w) | round(0) | int }} kWh · {{ ((n -
+                  w) * p) | round(0) | int }} €
                 icon: mdi:transmission-tower-export
                 icon_color: deep-orange
                 layout: vertical
