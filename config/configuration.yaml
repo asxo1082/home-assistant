@@ -74,13 +74,6 @@ input_boolean:
     icon: mdi:battery-lock
 
 input_number:
-  tibber_max_preis:
-    name: "Tibber: Max-Preis zum Laden"
-    min: 0.05
-    max: 0.50
-    step: 0.01
-    unit_of_measurement: "€/kWh"
-    mode: slider
   netzladen_max_soc:
     name: "Netzladen bis Ladestand"
     min: 20
@@ -96,34 +89,6 @@ input_number:
     unit_of_measurement: "kW"
     mode: slider
     icon: mdi:ev-station
-  preis_aufschlag_ct:
-    name: "Tibber Aufschlag"
-    min: 0
-    max: 10
-    step: 0.01
-    unit_of_measurement: "ct/kWh"
-    mode: box
-  preis_netz_umlagen_ct:
-    name: "Netzentgelt, Konzessionsabgabe, Umlagen"
-    min: 0
-    max: 30
-    step: 0.01
-    unit_of_measurement: "ct/kWh"
-    mode: box
-  preis_stromsteuer_ct:
-    name: "Stromsteuer"
-    min: 0
-    max: 5
-    step: 0.01
-    unit_of_measurement: "ct/kWh"
-    mode: box
-  preis_mwst:
-    name: "Mehrwertsteuer"
-    min: 0
-    max: 25
-    step: 0.1
-    unit_of_measurement: "%"
-    mode: box
   tarif_fix_arbeitspreis_ct:
     name: "Aktueller Vertrag: Arbeitspreis (brutto)"
     min: 0
@@ -137,13 +102,6 @@ input_number:
     max: 600
     step: 0.01
     unit_of_measurement: "€/Jahr"
-    mode: box
-  tibber_grundgebuehr_monat:
-    name: "Tibber Grundgebühr"
-    min: 0
-    max: 30
-    step: 0.01
-    unit_of_measurement: "€/Monat"
     mode: box
   tarif_einspeiseverguetung_ct:
     name: "Einspeisevergütung"
@@ -284,19 +242,6 @@ template:
           {% elif u >= 800 %}gelb
           {% else %}rot{% endif %}
 
-      - name: "Strompreis Tibber berechnet"
-        unique_id: strompreis_tibber_berechnet
-        unit_of_measurement: "€/kWh"
-        state_class: measurement
-        availability: "{{ states('sensor.nord_pool_ger_aktueller_preis') | is_number }}"
-        state: >
-          {% set boerse = states('sensor.nord_pool_ger_aktueller_preis') | float(0) %}
-          {% set aufschlag = states('input_number.preis_aufschlag_ct') | float(0) / 100 %}
-          {% set netz = states('input_number.preis_netz_umlagen_ct') | float(0) / 100 %}
-          {% set steuer = states('input_number.preis_stromsteuer_ct') | float(0) / 100 %}
-          {% set mwst = 1 + states('input_number.preis_mwst') | float(0) / 100 %}
-          {{ ((boerse + aufschlag + netz + steuer) * mwst) | round(4) }}
-
       - name: "Netzbezug Leistung kW"
         unique_id: netzbezug_leistung_kw
         unit_of_measurement: "kW"
@@ -307,16 +252,6 @@ template:
           {% set w = states('sensor.plenticoreseelen_grid_power') | float(0) %}
           {{ (([w, 0] | max) / 1000) | round(3) }}
 
-      - name: "Kosten dynamisch pro Stunde"
-        unique_id: kosten_dynamisch_pro_stunde
-        unit_of_measurement: "EUR/h"
-        state_class: measurement
-        state: >
-          {% set kw = states('sensor.netzbezug_leistung_kw') | float(0) %}
-          {% set preis = states('sensor.strompreis_tibber_berechnet') | float(0) %}
-          {% set grund = states('input_number.tibber_grundgebuehr_monat') | float(0) * 12 / 8760 %}
-          {{ (kw * preis + grund) | round(5) }}
-
       - name: "Kosten fix pro Stunde"
         unique_id: kosten_fix_pro_stunde
         unit_of_measurement: "EUR/h"
@@ -326,22 +261,6 @@ template:
           {% set preis = states('input_number.tarif_fix_arbeitspreis_ct') | float(0) / 100 %}
           {% set grund = states('input_number.tarif_fix_grundpreis_jahr') | float(0) / 8760 %}
           {{ (kw * preis + grund) | round(5) }}
-
-      - name: "Saldo Differenz Monat"
-        unique_id: saldo_differenz_monat
-        unit_of_measurement: "EUR"
-        state: >
-          {% set fix = states('sensor.saldo_monat_fix') | float(0) %}
-          {% set dyn = states('sensor.saldo_monat_dynamisch') | float(0) %}
-          {{ (fix - dyn) | round(2) }}
-
-      - name: "Kosten Differenz gesamt"
-        unique_id: kosten_differenz_gesamt
-        unit_of_measurement: "EUR"
-        state: >
-          {% set fix = states('sensor.kosten_fix_gesamt') | float(0) %}
-          {% set dyn = states('sensor.kosten_dynamisch_gesamt') | float(0) %}
-          {{ (fix - dyn) | round(2) }}
 
       - name: "Ladung Energie 24h"
         unique_id: ladung_energie_24h
@@ -464,14 +383,6 @@ template:
         unit_of_measurement: "EUR"
         state: >
           {% set k = states('sensor.kosten_fix_monat') | float(0) %}
-          {% set v = states('sensor.verdienst_monat') | float(0) %}
-          {{ (k - v) | round(2) }}
-
-      - name: "Saldo Monat dynamisch"
-        unique_id: saldo_monat_dynamisch
-        unit_of_measurement: "EUR"
-        state: >
-          {% set k = states('sensor.kosten_dyn_monat') | float(0) %}
           {% set v = states('sensor.verdienst_monat') | float(0) %}
           {{ (k - v) | round(2) }}
 
@@ -668,13 +579,6 @@ template:
             {% from 'kostal.jinja' import kostal_stoerungen %}
             {{ kostal_stoerungen() | trim }}
 
-      - name: "Tibber Laden Freigabe"
-        unique_id: tibber_laden_freigabe
-        state: >
-          {% set preis = states('sensor.strompreis_tibber_berechnet') | float(99) %}
-          {% set limit = states('input_number.tibber_max_preis') | float(0) %}
-          {{ preis <= limit }}
-
   # Gefilterte Kostal-Zähler (23.11.2026): übernehmen nur Werte > 0, die nicht kleiner als der letzte Stand sind.
   # Grund: Am 08.11.2026 meldete der Kostal kurz einen zu kleinen Zählerstand, HA hielt das für einen Zählertausch
   # und zählte den kompletten Stand (~41.000 kWh) doppelt. Diese Sensoren können das nicht.
@@ -716,52 +620,6 @@ template:
           {% if n | is_number and n | float(0) > 0 and n | float(0) >= a %}{{ n | float(0) | round(2) }}
           {% elif a >= 0 %}{{ a }}
           {% else %}{{ none }}{% endif %}
-
-  - trigger:
-      - trigger: time_pattern
-        minutes: "/15"
-      - trigger: homeassistant
-        event: start
-    action:
-      - action: nordpool.get_prices_for_date
-        data:
-          config_entry: 01M4D9KB3ATP7KX0QCVZK20SC4
-          date: "{{ now().date() }}"
-          areas: GER
-          currency: EUR
-        response_variable: preise_heute
-      - action: nordpool.get_prices_for_date
-        continue_on_error: true
-        data:
-          config_entry: 01M4D9KB3ATP7KX0QCVZK20SC4
-          date: "{{ now().date() + timedelta(days=1) }}"
-          areas: GER
-          currency: EUR
-        response_variable: preise_morgen
-    sensor:
-      - name: "Nord Pool Preise Verlauf"
-        unique_id: nordpool_preise_verlauf
-        state: "{{ preise_heute['GER'] | length }}"
-        attributes:
-          heute: >
-            {% set zuschlag = (states('input_number.preis_aufschlag_ct') | float(0) + states('input_number.preis_netz_umlagen_ct') | float(0) + states('input_number.preis_stromsteuer_ct') | float(0)) / 100 %}
-            {% set mwst = 1 + states('input_number.preis_mwst') | float(0) / 100 %}
-            {% set ns = namespace(l=[]) %}
-            {% for p in preise_heute['GER'] %}
-              {% set netto = p.price / 1000 %}
-              {% set ns.l = ns.l + [[(as_timestamp(p.start) * 1000) | int, netto | round(4), ((netto + zuschlag) * mwst) | round(4)]] %}
-            {% endfor %}
-            {{ ns.l }}
-          morgen: >
-            {% set zuschlag = (states('input_number.preis_aufschlag_ct') | float(0) + states('input_number.preis_netz_umlagen_ct') | float(0) + states('input_number.preis_stromsteuer_ct') | float(0)) / 100 %}
-            {% set mwst = 1 + states('input_number.preis_mwst') | float(0) / 100 %}
-            {% set liste = preise_morgen['GER'] if preise_morgen is defined and preise_morgen is mapping and 'GER' in preise_morgen else [] %}
-            {% set ns = namespace(l=[]) %}
-            {% for p in liste %}
-              {% set netto = p.price / 1000 %}
-              {% set ns.l = ns.l + [[(as_timestamp(p.start) * 1000) | int, netto | round(4), ((netto + zuschlag) * mwst) | round(4)]] %}
-            {% endfor %}
-            {{ ns.l }}
 
   - trigger:
       - trigger: state
@@ -1204,17 +1062,7 @@ template:
             data:
               position: "{{ 100 - (value | int) }}"
 
-
 sensor:
-  - platform: integration
-    source: sensor.kosten_dynamisch_pro_stunde
-    name: "Kosten dynamisch gesamt"
-    unique_id: kosten_dynamisch_gesamt
-    unit_time: h
-    round: 3
-    method: left
-    max_sub_interval:
-      minutes: 5
   - platform: integration
     source: sensor.kosten_fix_pro_stunde
     name: "Kosten fix gesamt"
@@ -1264,22 +1112,12 @@ sensor:
     max_sub_interval:
       minutes: 5
 
-
 utility_meter:
   klima_kwh_jahr:
     source: sensor.garage_klima_energie
     cycle: yearly
   klima_kwh_monat:
     source: sensor.garage_klima_energie
-    cycle: monthly
-  kosten_dyn_tag:
-    source: sensor.kosten_dynamisch_gesamt
-    cycle: daily
-  kosten_dyn_woche:
-    source: sensor.kosten_dynamisch_gesamt
-    cycle: weekly
-  kosten_dyn_monat:
-    source: sensor.kosten_dynamisch_gesamt
     cycle: monthly
   kosten_fix_tag:
     source: sensor.kosten_fix_gesamt
