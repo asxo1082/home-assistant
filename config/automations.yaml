@@ -673,7 +673,7 @@
     at: 09:00:00
   conditions:
   - condition: state
-    entity_id: binary_sensor.naechster_vertrag_geplant
+    entity_id: binary_sensor.nachster_vertrag_geplant
     state: 'off'
   - condition: template
     value_template: "{{ states('sensor.vertrag_tage_bis_kundigungsfrist') | int(-1) in [60, 30, 14, 7, 1] }}"

@@ -1997,7 +1997,7 @@ views:
           - type: custom:mushroom-template-card
             visibility:
               - condition: state
-                entity: binary_sensor.naechster_vertrag_sichtbar
+                entity: binary_sensor.nachster_vertrag_sichtbar
                 state: 'off'
             primary: Neuen Vertrag eintragen
             icon: mdi:plus
@@ -2017,7 +2017,7 @@ views:
           - type: entities
             visibility:
               - condition: state
-                entity: binary_sensor.naechster_vertrag_sichtbar
+                entity: binary_sensor.nachster_vertrag_sichtbar
                 state: 'on'
             title: 📄 Nächster Vertrag
             show_header_toggle: false
@@ -2042,7 +2042,7 @@ views:
                 name: Abschlag (€/Monat)
               - type: conditional
                 conditions:
-                  - entity: binary_sensor.naechster_vertrag_geplant
+                  - entity: binary_sensor.nachster_vertrag_geplant
                     state: 'off'
                 row:
                   entity: input_boolean.vertrag_neu_eingeben

@@ -663,14 +663,14 @@ template:
           {% set k = states('sensor.vertrag_kundigen_bis') %}
           {% set e = states('sensor.vertrag_ende') %}
           {% set t = states('sensor.vertrag_tage_bis_kundigungsfrist') | int(none) %}
-          {% if is_state('binary_sensor.naechster_vertrag_geplant', 'on') and ab | regex_match('^[0-9]{4}-[0-9]{2}-[0-9]{2}') %}Wechsel zu {{ an if an else 'neuem Vertrag' }} am {{ ab[8:10] }}.{{ ab[5:7] }}.{{ ab[:4] }}
+          {% if is_state('binary_sensor.nachster_vertrag_geplant', 'on') and ab | regex_match('^[0-9]{4}-[0-9]{2}-[0-9]{2}') %}Wechsel zu {{ an if an else 'neuem Vertrag' }} am {{ ab[8:10] }}.{{ ab[5:7] }}.{{ ab[:4] }}
           {% elif t is number and t >= 0 %}Mindestlaufzeit bis {{ e[8:10] }}.{{ e[5:7] }}.{{ e[:4] }} · kündigen bis {{ k[8:10] }}.{{ k[5:7] }}.{{ k[:4] }} ({{ t }} Tage)
           {% elif t is number %}Mindestlaufzeit vorbei · kündbar mit {{ states('input_number.vertrag_kuendigungsfrist_monate') | int(0) }} Monat(en) Frist
           {% else %}Beginn und Mindestlaufzeit eintragen{% endif %}
         attributes:
           farbe: >
             {% set t = states('sensor.vertrag_tage_bis_kundigungsfrist') | int(none) %}
-            {% if is_state('binary_sensor.naechster_vertrag_geplant', 'on') %}green{% elif t is number and t <= 60 %}orange{% else %}grey{% endif %}
+            {% if is_state('binary_sensor.nachster_vertrag_geplant', 'on') %}green{% elif t is number and t <= 60 %}orange{% else %}grey{% endif %}
 
       # Auto aus dem Netz (30.11.2026): in jedem Moment der kleinere Wert aus Wallbox-Ladeleistung und Netzbezug.
       # Genau, solange „Batterie nicht ins Auto entladen“ eingeschaltet ist (Messfehler ca. 1–2 %).
@@ -702,7 +702,7 @@ template:
       - name: "Nächster Vertrag sichtbar"
         unique_id: naechster_vertrag_sichtbar
         state: >
-          {{ is_state('binary_sensor.naechster_vertrag_geplant', 'on')
+          {{ is_state('binary_sensor.nachster_vertrag_geplant', 'on')
              or is_state('input_boolean.vertrag_neu_eingeben', 'on') }}
 
       - name: "PV Laden Freigabe"
