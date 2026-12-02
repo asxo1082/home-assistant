@@ -1971,6 +1971,21 @@ views:
                 name: Grundpreis gilt
               - entity: input_number.abschlag_monat
                 name: Abschlag (€/Monat)
+              - type: section
+                label: Zählerstand bei Vertragsbeginn (vom Zähler abgelesen)
+              - entity: input_number.zaehler_start_bezug_kwh
+                name: Bezug 1.8.0 (kWh)
+              - entity: input_number.zaehler_start_einspeisung_kwh
+                name: Einspeisung 2.8.0 (kWh)
+              - entity: input_datetime.zaehler_start_abgelesen
+                name: Abgelesen am
+              - type: conditional
+                conditions:
+                  - entity: sensor.netzbezug_seit_vertragsbeginn
+                    state_not: unavailable
+                row:
+                  entity: sensor.netzbezug_seit_vertragsbeginn
+                  name: Netzbezug seit Beginn (Kostal, Richtwert)
             grid_options:
               columns: full
           - type: custom:mushroom-template-card

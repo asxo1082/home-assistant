@@ -661,6 +661,28 @@
   - action: input_boolean.turn_off
     target:
       entity_id: input_boolean.vertrag_neu_eingeben
+  - alias: Zählerstand für den neuen Vertrag leeren, Kostal-Richtwert merken
+    action: input_number.set_value
+    target:
+      entity_id:
+      - input_number.zaehler_start_bezug_kwh
+      - input_number.zaehler_start_einspeisung_kwh
+    data:
+      value: 0
+  - action: input_datetime.set_datetime
+    target:
+      entity_id: input_datetime.zaehler_start_abgelesen
+    data:
+      date: "{{ ab }}"
+  - if:
+    - condition: template
+      value_template: "{{ states('sensor.netzbezug_gesamt_gefiltert') | is_number }}"
+    then:
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.netzbezug_kostal_bei_vertragsbeginn
+      data:
+        value: "{{ states('sensor.netzbezug_gesamt_gefiltert') | float(0) | round(2) }}"
   mode: single
   max_exceeded: silent
 - id: '1795002600005'
@@ -691,4 +713,45 @@
       data:
         url: /dashboard-energie/monate
         tag: vertrag-kuendigung
+  mode: single
+- id: '1795002600006'
+  alias: 'Tarif: Zählerstand zum Vertragswechsel ablesen'
+  description: >-
+    Abend vor dem Vertragswechsel und am Wechseltag (10 und 18 Uhr, solange nichts eingetragen ist):
+    Erinnerung, den Bezug (1.8.0) am Zähler abzulesen, zu fotografieren und unter Tarife → Aktueller Vertrag
+    einzutragen. Der Stand ist Endstand für den alten und Anfangsstand für den neuen Anbieter.
+  triggers:
+  - trigger: time
+    at: '20:00:00'
+    id: vorabend
+  - trigger: time
+    at: '10:00:00'
+    id: wechseltag
+  - trigger: time
+    at: '18:00:00'
+    id: wechseltag
+  conditions:
+  - condition: template
+    value_template: >-
+      {% set morgen = (now() + timedelta(days=1)).strftime('%Y-%m-%d') %}
+      {% set heute = now().strftime('%Y-%m-%d') %}
+      {% if trigger.id == 'vorabend' %}
+        {{ is_state('binary_sensor.nachster_vertrag_geplant', 'on')
+           and states('input_datetime.tarifwechsel_ab')[:10] == morgen }}
+      {% else %}
+        {{ states('input_datetime.vertrag_beginn')[:10] == heute
+           and states('input_number.zaehler_start_bezug_kwh') | float(0) == 0 }}
+      {% endif %}
+  actions:
+  - action: notify.mobile_app_iphone_andreas
+    data:
+      title: "\U0001F4F8 Zählerstand ablesen"
+      message: >-
+        {% if trigger.id == 'vorabend' %}Morgen beginnt der neue Stromvertrag.
+        Bitte morgen früh am Zähler den Bezug (1.8.0) ablesen und fotografieren.{% else %}Neuer Stromvertrag ab heute:
+        Bezug (1.8.0) und Einspeisung (2.8.0) ablesen, fotografieren und unter Tarife → Aktueller Vertrag eintragen.
+        Den Stand an den alten und den neuen Anbieter melden.{% endif %}
+      data:
+        url: /dashboard-energie/tarife
+        tag: zaehlerstand-wechsel
   mode: single

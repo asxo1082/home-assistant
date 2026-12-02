@@ -221,6 +221,32 @@ input_number:
     unit_of_measurement: "Monate"
     mode: box
     icon: mdi:calendar-alert
+  # Zählerstand am echten Zähler (EMH) bei Vertragsbeginn – von Hand ablesen und eintragen
+  zaehler_start_bezug_kwh:
+    name: "Aktueller Vertrag: Zählerstand Bezug (1.8.0)"
+    min: 0
+    max: 999999
+    step: 0.1
+    unit_of_measurement: "kWh"
+    mode: box
+    icon: mdi:meter-electric-outline
+  zaehler_start_einspeisung_kwh:
+    name: "Aktueller Vertrag: Zählerstand Einspeisung (2.8.0)"
+    min: 0
+    max: 999999
+    step: 0.1
+    unit_of_measurement: "kWh"
+    mode: box
+    icon: mdi:meter-electric-outline
+  # Kostal-Netzbezugszähler (gefiltert) zum Vertragsbeginn – setzt die Wechsel-Automation, nur als Richtwert
+  netzbezug_kostal_bei_vertragsbeginn:
+    name: "Netzbezug Kostal bei Vertragsbeginn"
+    min: 0
+    max: 999999
+    step: 0.01
+    unit_of_measurement: "kWh"
+    mode: box
+    icon: mdi:counter
   vertrag_neu_kuendigungsfrist_monate:
     name: "Nächster Vertrag: Kündigungsfrist"
     min: 0
@@ -231,6 +257,11 @@ input_number:
     icon: mdi:calendar-alert
 
 input_datetime:
+  zaehler_start_abgelesen:
+    name: "Aktueller Vertrag: Zählerstand abgelesen am"
+    has_date: true
+    has_time: false
+    icon: mdi:calendar-check
   vertrag_beginn:
     name: "Aktueller Vertrag: Beginn"
     has_date: true
@@ -651,6 +682,18 @@ template:
         state: >
           {% set g = states('input_number.tarif_fix_grundpreis_jahr') | float(0) %}
           {{ (g * 12 if is_state('input_select.vertrag_grundpreis_einheit', 'pro Monat') else g) | round(2) }}
+
+      # Netzbezug seit Vertragsbeginn laut Kostal (Richtwert, kein Abrechnungswert)
+      - name: "Netzbezug seit Vertragsbeginn"
+        unique_id: netzbezug_seit_vertragsbeginn
+        unit_of_measurement: "kWh"
+        icon: mdi:transmission-tower-import
+        availability: >
+          {{ states('input_number.netzbezug_kostal_bei_vertragsbeginn') | float(0) > 0
+             and states('sensor.netzbezug_gesamt_gefiltert') | is_number }}
+        state: >
+          {{ (states('sensor.netzbezug_gesamt_gefiltert') | float(0)
+              - states('input_number.netzbezug_kostal_bei_vertragsbeginn') | float(0)) | round(0) }}
 
       # Eine Statuszeile zum Vertrag: Wechsel geplant oder Laufzeit/Kündigungsfrist
       - name: "Vertrag Status"
