@@ -1949,8 +1949,12 @@ views:
                 row:
                   entity: sensor.kosten_differenz_gesamt
                   name: Tibber günstiger (+) oder teurer (-)
-              - type: section
-                label: Aktueller Vertrag
+            grid_options:
+              columns: full
+          - type: entities
+            title: 📄 Aktueller Vertrag
+            show_header_toggle: false
+            entities:
               - entity: input_text.vertrag_anbieter
                 name: Anbieter
               - entity: input_datetime.vertrag_beginn
@@ -1959,20 +1963,67 @@ views:
                 name: Mindestlaufzeit
               - entity: input_number.vertrag_kuendigungsfrist_monate
                 name: Kündigungsfrist (Monate)
-              - entity: sensor.vertrag_ende
-                name: Mindestlaufzeit endet am
-              - entity: sensor.vertrag_kundigen_bis
-                name: Kündigen bis spätestens
-              - entity: sensor.vertrag_tage_bis_kundigungsfrist
-                name: Tage bis zur Kündigungsfrist
               - entity: input_number.tarif_fix_arbeitspreis_ct
                 name: Arbeitspreis (ct/kWh, brutto)
               - entity: input_number.tarif_fix_grundpreis_jahr
-                name: Grundpreis (€/Jahr, brutto)
+                name: Grundpreis (brutto)
+              - entity: input_select.vertrag_grundpreis_einheit
+                name: Grundpreis gilt
               - entity: input_number.abschlag_monat
                 name: Abschlag (€/Monat)
+            grid_options:
+              columns: full
+          - type: custom:mushroom-template-card
+            entity: sensor.vertrag_status
+            primary: '{{ states(''sensor.vertrag_status'') }}'
+            multiline_secondary: true
+            icon: >-
+              {% set f = state_attr('sensor.vertrag_status', 'farbe') %}{{
+              'mdi:arrow-right-circle' if f == 'green' else ('mdi:calendar-alert'
+              if f == 'orange' else 'mdi:calendar-check') }}
+            icon_color: '{{ state_attr(''sensor.vertrag_status'', ''farbe'') }}'
+            layout: horizontal
+            fill_container: true
+            tap_action:
+              action: none
+            grid_options:
+              columns: full
+            card_mod:
+              style: |
+                ha-card { border-radius: 22px; border: none;
+                  {% set f = state_attr('sensor.vertrag_status', 'farbe') %}{% set rgb = '76,175,80' if f == 'green' else ('255,152,0' if f == 'orange' else '120,144,156') %}
+                  background: linear-gradient(135deg, rgba({{ rgb }},.30), rgba({{ rgb }},.08)); }
+                .primary { white-space: normal !important; }
+          - type: custom:mushroom-template-card
+            visibility:
+              - condition: state
+                entity: binary_sensor.naechster_vertrag_sichtbar
+                state: 'off'
+            primary: Neuen Vertrag eintragen
+            icon: mdi:plus
+            icon_color: grey
+            layout: horizontal
+            fill_container: true
+            tap_action:
+              action: perform-action
+              perform_action: input_boolean.turn_on
+              target:
+                entity_id: input_boolean.vertrag_neu_eingeben
+            grid_options:
+              columns: full
+            card_mod:
+              style: |
+                ha-card { border-radius: 22px; border: 1px dashed var(--divider-color); background: none; box-shadow: none; }
+          - type: entities
+            visibility:
+              - condition: state
+                entity: binary_sensor.naechster_vertrag_sichtbar
+                state: 'on'
+            title: 📄 Nächster Vertrag
+            show_header_toggle: false
+            entities:
               - type: section
-                label: Nächster Vertrag (wird ab Beginn automatisch übernommen)
+                label: Wird ab Beginn automatisch übernommen
               - entity: input_text.vertrag_neu_anbieter
                 name: Anbieter
               - entity: input_datetime.tarifwechsel_ab
@@ -1984,11 +2035,24 @@ views:
               - entity: input_number.tarif_neu_arbeitspreis_ct
                 name: Arbeitspreis (ct/kWh, brutto)
               - entity: input_number.tarif_neu_grundpreis_jahr
-                name: Grundpreis (€/Jahr, brutto)
+                name: Grundpreis (brutto)
+              - entity: input_select.vertrag_neu_grundpreis_einheit
+                name: Grundpreis gilt
               - entity: input_number.tarif_neu_abschlag_monat
                 name: Abschlag (€/Monat)
-              - type: section
-                label: Weitere Eingaben
+              - type: conditional
+                conditions:
+                  - entity: binary_sensor.naechster_vertrag_geplant
+                    state: 'off'
+                row:
+                  entity: input_boolean.vertrag_neu_eingeben
+                  name: Bereich offen lassen
+            grid_options:
+              columns: full
+          - type: entities
+            title: ⚙️ Weitere Eingaben
+            show_header_toggle: false
+            entities:
               - entity: input_number.tarif_einspeiseverguetung_ct
                 name: Einspeisevergütung (ct/kWh)
               - type: conditional

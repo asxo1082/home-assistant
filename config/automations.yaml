@@ -537,6 +537,7 @@
     - input_number.tarif_neu_grundpreis_jahr
     - input_number.tarif_neu_abschlag_monat
     - input_select.vertrag_neu_laufzeit
+    - input_select.vertrag_neu_grundpreis_einheit
     - input_number.vertrag_neu_kuendigungsfrist_monate
   conditions:
   - condition: template
@@ -569,6 +570,8 @@
       kf_neu: "{{ states('input_number.vertrag_neu_kuendigungsfrist_monate') | int(0) }}"
       ap_alt: "{{ states('input_number.tarif_fix_arbeitspreis_ct') | float(0) }}"
       gp_alt: "{{ states('input_number.tarif_fix_grundpreis_jahr') | float(0) }}"
+      ge_neu: "{{ states('input_select.vertrag_neu_grundpreis_einheit') }}"
+      ge_alt: "{{ states('input_select.vertrag_grundpreis_einheit') }}"
       ab_alt: "{{ states('input_number.abschlag_monat') | float(0) }}"
       ende: >-
         {% from 'vertrag.jinja' import vertrag_ende %}{{ vertrag_ende(states('input_datetime.tarifwechsel_ab'), states('input_select.vertrag_neu_laufzeit')) | trim }}
@@ -592,6 +595,11 @@
         entity_id: input_number.tarif_fix_grundpreis_jahr
       data:
         value: "{{ gp_neu }}"
+    - action: input_select.select_option
+      target:
+        entity_id: input_select.vertrag_grundpreis_einheit
+      data:
+        option: "{{ ge_neu }}"
   - if:
     - condition: template
       value_template: "{{ ab_neu > 0 }}"
@@ -631,7 +639,7 @@
       message: >-
         Ab {{ ab[8:10] }}.{{ ab[5:7] }}.{{ ab[:4] }}:
         Arbeitspreis {{ ap_alt | string | replace('.', ',') }} → {{ (ap_neu if ap_neu > 0 else ap_alt) | string | replace('.', ',') }} ct/kWh{{ ' (nicht eingetragen!)' if ap_neu == 0 }},
-        Grundpreis {{ gp_alt | string | replace('.', ',') }} → {{ (gp_neu if gp_neu > 0 else gp_alt) | string | replace('.', ',') }} €/Jahr{{ ' (nicht eingetragen!)' if gp_neu == 0 }},
+        Grundpreis {{ gp_alt | string | replace('.', ',') }} €/{{ ge_alt[4:] }} → {{ (gp_neu if gp_neu > 0 else gp_alt) | string | replace('.', ',') }} €/{{ (ge_neu if gp_neu > 0 else ge_alt)[4:] }}{{ ' (nicht eingetragen!)' if gp_neu == 0 }},
         Abschlag {{ ab_alt | int }} → {{ (ab_neu if ab_neu > 0 else ab_alt) | int }} €/Monat{{ ' (nicht eingetragen!)' if ab_neu == 0 }}.
         {% if ende %}Mindestlaufzeit {{ lz_neu }} bis {{ ende[8:10] }}.{{ ende[5:7] }}.{{ ende[:4] }}, kündigen bis {{ kuendigen[8:10] }}.{{ kuendigen[5:7] }}.{{ kuendigen[:4] }}.{% endif %}
       data:
@@ -650,6 +658,9 @@
       entity_id: input_text.vertrag_neu_anbieter
     data:
       value: ''
+  - action: input_boolean.turn_off
+    target:
+      entity_id: input_boolean.vertrag_neu_eingeben
   mode: single
   max_exceeded: silent
 - id: '1795002600005'
@@ -661,6 +672,9 @@
   - trigger: time
     at: 09:00:00
   conditions:
+  - condition: state
+    entity_id: binary_sensor.naechster_vertrag_geplant
+    state: 'off'
   - condition: template
     value_template: "{{ states('sensor.vertrag_tage_bis_kundigungsfrist') | int(-1) in [60, 30, 14, 7, 1] }}"
   actions:
