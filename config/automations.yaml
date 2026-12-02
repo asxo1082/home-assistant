@@ -33,7 +33,7 @@
       {% set a_pv = [16, [6, (states('sensor.pv_ueberschuss_wallbox') | float(0) / 690) | int] | max] | min %}
       {% if m == 'Sofort laden (Max 11 kW)' %}{{ a_max }}
       {% elif m == 'PV-Ueberschuss' %}{{ a_pv if pv_ok else 0 }}
-      {% elif m == 'Smart (Tibber Tiefpreis)' %}{{ a_max if tib_ok else 0 }}
+      {% elif m == 'Smart (Tibber Tiefpreis)' %}{{ a_max if (tarif and tib_ok) else 0 }}
       {% elif m == 'Automatisch' %}{{ a_pv if pv_ok else (a_max if (tarif and tib_ok) else 0) }}
       {% else %}0{% endif %}
   actions:
