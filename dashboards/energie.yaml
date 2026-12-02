@@ -404,21 +404,76 @@ views:
               columns: full
             primary: Strompreis
             secondary: >-
-              {{ (states('sensor.preis_netzbezug_fix') | float(0) * 100) |
-              round(2) | string | replace('.', ',') }} ct/kWh · {% set a =
-              states('input_text.vertrag_anbieter') | trim %}{{ a if a not in
-              ['', 'unknown', 'unavailable'] else 'Fixtarif' }}
+              {% set fix = is_state('input_boolean.tibber_tarif_aktiv','off')
+              %}{% set p = (states('sensor.preis_netzbezug_fix') if fix else
+              states('sensor.strompreis_tibber_berechnet')) | float(0) %}{{
+              (p*100) | round(1) | string | replace('.', ',') }} ct/kWh · {{
+              'Fixtarif' if fix else ('günstig' if
+              is_state('binary_sensor.tibber_laden_freigabe','on') else
+              'normal') }}
             icon: mdi:currency-eur
-            icon_color: blue
+            icon_color: >-
+              {{ 'blue' if is_state('input_boolean.tibber_tarif_aktiv','off')
+              else ('green' if
+              is_state('binary_sensor.tibber_laden_freigabe','on') else 'blue')
+              }}
             layout: vertical
             fill_container: true
             card_mod:
               style: |
                 ha-card { border-radius: 22px; border: none; min-height: 110px;
-                  background: linear-gradient(135deg, rgba(33,150,243,.36), rgba(33,150,243,.08)); }
+                  {% set rgb = '76,175,80' if (not is_state('input_boolean.tibber_tarif_aktiv','off') and is_state('binary_sensor.tibber_laden_freigabe','on')) else '33,150,243' %}
+                  background: linear-gradient(135deg, rgba({{ rgb }},.36), rgba({{ rgb }},.08)); }
             tap_action:
-              action: navigate
-              navigation_path: /dashboard-energie/tarife
+              action: none
+          - type: custom:apexcharts-card
+            header:
+              show: true
+              title: Strompreis heute und morgen
+              show_states: false
+            graph_span: 48h
+            span:
+              start: day
+            now:
+              show: true
+              label: Jetzt
+            apex_config:
+              chart:
+                height: 280
+              xaxis:
+                labels:
+                  datetimeUTC: false
+              yaxis:
+                decimalsInFloat: 2
+            series:
+              - entity: sensor.nord_pool_preise_verlauf
+                name: Börsenpreis
+                type: line
+                curve: stepline
+                stroke_width: 2
+                extend_to: false
+                show:
+                  legend_value: false
+                data_generator: >
+                  const a = (entity.attributes.heute ||
+                  []).concat(entity.attributes.morgen || []);
+
+                  return a.map(e => [e[0], e[1]]);
+              - entity: sensor.nord_pool_preise_verlauf
+                name: Gesamtpreis (berechnet)
+                type: line
+                curve: stepline
+                stroke_width: 2
+                extend_to: false
+                show:
+                  legend_value: false
+                data_generator: >
+                  const a = (entity.attributes.heute ||
+                  []).concat(entity.attributes.morgen || []);
+
+                  return a.map(e => [e[0], e[2]]);
+            grid_options:
+              columns: full
           - type: heading
             heading: Sonne
             heading_style: title
@@ -662,11 +717,19 @@ views:
               - type: section
                 label: Dieser Monat
               - entity: sensor.kosten_fix_monat
-                name: Kosten Netzbezug
+                name: Kosten Fixtarif
+              - entity: sensor.kosten_dyn_monat
+                name: Kosten Tibber (dynamisch)
               - entity: sensor.verdienst_monat
                 name: Verdienst Einspeisung
               - entity: sensor.saldo_monat_fix
-                name: Saldo
+                name: Saldo mit Fixtarif
+              - entity: sensor.saldo_monat_dynamisch
+                name: Saldo mit Tibber
+              - type: divider
+              - entity: sensor.saldo_differenz_monat
+                name: Tibber günstiger (+) oder teurer (−)
+                icon: mdi:scale-balance
             grid_options:
               columns: full
           - type: history-graph
@@ -1312,6 +1375,18 @@ views:
                 icon: mdi:lightbulb-on-outline
               - entity: input_number.winter_verbrauch_kwh_monat
                 name: Winter kWh/Monat
+          - type: entities
+            title: ⚖️ Fixtarif gegen Tibber (Simulation seit Aufzeichnungsstart)
+            show_header_toggle: false
+            grid_options:
+              columns: full
+            entities:
+              - entity: sensor.kosten_fix_gesamt
+                name: Kosten Fixtarif
+              - entity: sensor.kosten_dynamisch_gesamt
+                name: Kosten Tibber (dynamisch)
+              - entity: sensor.kosten_differenz_gesamt
+                name: Tibber günstiger (+) oder teurer (-)
           - type: markdown
             content: >-
               Netzbezug × Strompreis ({{ (states('sensor.preis_netzbezug_fix') |
@@ -1698,6 +1773,8 @@ views:
                 entities:
                   - entity: input_select.wallbox
                     name: Lade-Modus
+                  - entity: input_boolean.tibber_tarif_aktiv
+                    name: Tibber-Tarif aktiv (ab Januar)
                   - type: conditional
                     conditions:
                       - entity: input_select.wallbox
@@ -1713,6 +1790,13 @@ views:
                     name: PV-Laden freigegeben
                   - entity: sensor.keba_p30_total_energy
                     name: Zählerstand Total
+                  - type: divider
+                  - entity: sensor.strompreis_tibber_berechnet
+                    name: Strompreis aktuell (berechnet)
+                  - entity: input_number.tibber_max_preis
+                    name: Max-Preis zum Laden (Gesamtpreis)
+                  - entity: binary_sensor.tibber_laden_freigabe
+                    name: Tibber-Laden freigegeben
             grid_options:
               columns: full
     background:
@@ -1737,11 +1821,21 @@ views:
             grid_options:
               columns: full
           - type: entities
-            title: 📊 Stromkosten & Vertrag
+            title: 📊 Kosten-Vergleich (Simulation)
             show_header_toggle: false
             entities:
               - type: section
-                label: Kosten Netzbezug
+                label: Dynamisch (Tibber, berechnet)
+              - entity: sensor.kosten_dyn_tag
+                name: Heute
+              - entity: sensor.kosten_dyn_woche
+                name: Diese Woche
+              - entity: sensor.kosten_dyn_monat
+                name: Dieser Monat
+              - entity: sensor.kosten_dynamisch_gesamt
+                name: Gesamt seit Start
+              - type: section
+                label: Fixtarif (aktueller Vertrag)
               - entity: sensor.kosten_fix_tag
                 name: Heute
               - entity: sensor.kosten_fix_woche
@@ -1750,6 +1844,10 @@ views:
                 name: Dieser Monat
               - entity: sensor.kosten_fix_gesamt
                 name: Gesamt seit Start
+              - type: section
+                label: Vergleich
+              - entity: sensor.kosten_differenz_gesamt
+                name: Tibber günstiger (+) oder teurer (-)
               - type: section
                 label: Aktueller Vertrag
               - entity: input_text.vertrag_anbieter
@@ -1792,8 +1890,28 @@ views:
                 label: Weitere Eingaben
               - entity: input_number.tarif_einspeiseverguetung_ct
                 name: Einspeisevergütung (ct/kWh)
+              - entity: input_number.tibber_grundgebuehr_monat
+                name: Tibber Grundgebühr (€/Monat)
               - entity: input_number.winter_verbrauch_kwh_monat
                 name: Winter-Verbrauch (kWh/Monat, Schätzung)
+            grid_options:
+              columns: full
+          - type: entities
+            title: 💶 Strompreis-Faktoren
+            show_header_toggle: false
+            entities:
+              - entity: sensor.nord_pool_ger_aktueller_preis
+                name: Börsenpreis (netto)
+              - entity: input_number.preis_aufschlag_ct
+                name: Tibber Aufschlag (ct/kWh)
+              - entity: input_number.preis_netz_umlagen_ct
+                name: Netz, Konzession, Umlagen (ct/kWh)
+              - entity: input_number.preis_stromsteuer_ct
+                name: Stromsteuer (ct/kWh)
+              - entity: input_number.preis_mwst
+                name: Mehrwertsteuer (%)
+              - entity: sensor.strompreis_tibber_berechnet
+                name: Gesamtpreis aktuell (berechnet)
             grid_options:
               columns: full
     background:

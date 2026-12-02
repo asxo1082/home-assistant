@@ -12,6 +12,8 @@
     entity_id:
     - input_select.wallbox
     - binary_sensor.pv_laden_freigabe
+    - binary_sensor.tibber_laden_freigabe
+    - input_boolean.tibber_tarif_aktiv
     - input_number.sofort_laden_kw
     id: sonstige
   - trigger: time_pattern
@@ -25,11 +27,14 @@
     ziel_ampere: >-
       {% set m = states('input_select.wallbox') %}
       {% set pv_ok = is_state('binary_sensor.pv_laden_freigabe', 'on') %}
+      {% set tib_ok = is_state('binary_sensor.tibber_laden_freigabe', 'on') %}
+      {% set tarif = is_state('input_boolean.tibber_tarif_aktiv', 'on') %}
       {% set a_max = [16, [6, (states('input_number.sofort_laden_kw') | float(11) * 1000 / 690) | round(0) | int] | max] | min %}
       {% set a_pv = [16, [6, (states('sensor.pv_ueberschuss_wallbox') | float(0) / 690) | int] | max] | min %}
       {% if m == 'Sofort laden (Max 11 kW)' %}{{ a_max }}
       {% elif m == 'PV-Ueberschuss' %}{{ a_pv if pv_ok else 0 }}
-      {% elif m == 'Automatisch' %}{{ a_pv if pv_ok else 0 }}
+      {% elif m == 'Smart (Tibber Tiefpreis)' %}{{ a_max if tib_ok else 0 }}
+      {% elif m == 'Automatisch' %}{{ a_pv if pv_ok else (a_max if (tarif and tib_ok) else 0) }}
       {% else %}0{% endif %}
   actions:
   - choose:
